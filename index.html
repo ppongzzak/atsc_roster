@@ -26,35 +26,51 @@
     .badge-night { background-color: #3730a3; color: #ffffff; }
     .badge-off { background-color: #e2e8f0; color: #334155; }
 
-    /* 인원관리 영역 가로 스크롤 허용 */
-    .roster-scroll-wrap {
-      width: 100%;
-      max-width: 100%;
-      overflow-x: auto;
-      -webkit-overflow-scrolling: touch;
-      overscroll-behavior-x: contain;
-    }
+    /* 그룹별 인원현황 가로 스크롤 래퍼 */
+.roster-scroll-wrap {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+}
 
-/* 테이블이 화면 폭에 눌려 이름이 찌그러지지 않도록 최소 폭 지정 */
-    .roster-scroll-wrap table {
-      width: max-content;
-      min-width: 100%;
-      border-collapse: collapse;
-    }
+/* 상위 컨테이너가 가로 스크롤을 자르지 않도록 보호 */
+#appShell,
+#appShell main,
+.roster-scroll-wrap,
+.roster-scroll-wrap * {
+  min-width: 0;
+}
 
-/* 첫 번째 열(이름)을 모바일에서도 보이게 고정 */
-    .roster-scroll-wrap th:first-child,
-    .roster-scroll-wrap td:first-child {
-      position: sticky;
-      left: 0;
-      z-index: 2;
-      min-width: 96px;
-      white-space: nowrap;
-      background: var(--card-bg, #ffffff);
-    }
+/* 테이블 크기를 키워 화면을 넘어가면 스크롤로 확인 */
+.roster-scroll-wrap table {
+  width: max-content;
+  min-width: 560px;
+  border-collapse: collapse;
+  table-layout: auto;
+}
 
-    .roster-scroll-wrap th:first-child {
-      z-index: 3;
+/* 1열(순번), 2열(성명/구분), 3열(소속그룹), 4열(관리) 폭 확보 */
+.roster-scroll-wrap th,
+.roster-scroll-wrap td {
+  white-space: nowrap;
+  padding: 8px 10px;
+}
+
+.roster-scroll-wrap th:nth-child(2),
+.roster-scroll-wrap td:nth-child(2) {
+  min-width: 160px;
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: var(--card-bg, #111827);
+}
+
+.roster-scroll-wrap th:nth-child(2) {
+  z-index: 3;
+}
     }
   </style>
 </head>
@@ -624,7 +640,7 @@
             <table class="w-full border-collapse text-sm">
               <thead>
                 <tr class="bg-slate-100 text-xs text-slate-700">
-                  <th class="border border-slate-200 px-3 py-2 text-left">성명/구분</th>
+                  <th class="border border-slate-200 px-3 py-2 text-left">성명</th>
                   <th class="w-44 border border-slate-200 px-3 py-2 text-center ${dateCls}">근무 (${formatDateWithWeekday(dateStr, 'full')})</th>
                 </tr>
               </thead>
@@ -891,8 +907,8 @@
               <thead>
                 <tr class="bg-slate-100 text-xs text-slate-700">
                   <th class="border border-slate-200 px-2 py-2 text-center">순번</th>
-                  <th class="border border-slate-200 px-3 py-2 text-left">성명/구분</th>
-                  <th class="border border-slate-200 px-2 py-2 text-center">소속 그룹</th>
+                  <th class="border border-slate-200 px-3 py-2 text-left">성명</th>
+                  <th class="border border-slate-200 px-2 py-2 text-center">그룹</th>
                   <th class="border border-slate-200 px-2 py-2 text-center">관리</th>
                 </tr>
               </thead>
@@ -1269,5 +1285,26 @@
       if (data.session) { await loadRemoteData(); subscribeRealtime(); }
     })();
   </script>
+  <script>
+(function () {
+  function wrapRosterTables() {
+    document.querySelectorAll("table").forEach((table) => {
+      const headerText = table.tHead ? table.tHead.innerText : table.innerText.slice(0, 200);
+      if (!headerText.includes("성명")) return;
+
+      if (!table.parentElement.classList.contains("roster-scroll-wrap")) {
+        const wrap = document.createElement("div");
+        wrap.className = "roster-scroll-wrap";
+        table.parentNode.insertBefore(wrap, table);
+        wrap.appendChild(table);
+      }
+    });
+  }
+
+  wrapRosterTables();
+  const observer = new MutationObserver(wrapRosterTables);
+  observer.observe(document.body, { childList: true, subtree: true });
+})();
+</script>
 </body>
 </html>
