@@ -1297,8 +1297,8 @@
       if (!hasNameCol) return;
 
       const isRosterMgmt =
-        headerText.includes("성명/구분") ||
-        headerText.includes("소속그룹") ||
+        headerText.includes("성명") ||
+        headerText.includes("그룹") ||
         !!table.closest('#tab-roster, [data-tab-panel="roster"], #rosterTab, .roster-panel');
 
       let wrap = table.parentElement;
