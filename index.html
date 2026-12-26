@@ -1,0 +1,1242 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f294a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>항공교통지원센터 근무관리</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    function handleLogoError(img) {
+      if (!img.dataset.fallbackApplied) {
+        img.dataset.fallbackApplied = '1';
+        img.src = './logo.png';
+        return;
+      }
+      img.style.display = 'none';
+    }
+  </script>
+  <style>
+    .safe-top { padding-top: env(safe-area-inset-top); }
+    .safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
+    .badge-day { background-color: #0284c7; color: #ffffff; }
+    .badge-night { background-color: #3730a3; color: #ffffff; }
+    .badge-off { background-color: #e2e8f0; color: #334155; }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-100 text-slate-900 antialiased">
+  <!-- 인증 화면 (ROKAF 카드 디자인 + Supabase Email Auth) -->
+  <section id="authGate" class="safe-top safe-bottom mx-auto flex min-h-screen max-w-md flex-col justify-center px-5 py-8">
+    <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-md">
+      <div class="h-1.5 w-full bg-gradient-to-r from-[#0f294a] via-sky-600 to-sky-400"></div>
+
+      <div class="p-6">
+        <div class="mb-5 flex items-center justify-center rounded-xl bg-[#1f2937] p-4 shadow-inner">
+          <img
+            src="./logo.png"
+            alt="AIR TRAFFIC SUPPORT CENTER"
+            onerror="handleLogoError(this)"
+            class="max-h-34 w-auto object-contain"
+          />
+        </div>
+
+        <div class="mb-5 text-center">
+          <span class="inline-block rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-[11px] font-semibold text-sky-900">
+            ROKAF · 항공교통지원센터
+          </span>
+          <h1 class="mt-3 text-xl font-bold text-slate-900">근무관리 시스템 로그인</h1>
+          <p class="mt-1 text-xs text-slate-500">승인된 계정으로 로그인하여 근무표에 접속하세요.</p>
+        </div>
+
+        <form id="loginForm" class="space-y-3">
+          <div>
+            <label for="loginEmail" class="mb-1 block text-xs font-semibold text-slate-700">이메일</label>
+            <input id="loginEmail" type="email" required autocomplete="username" placeholder="이메일 주소 입력"
+              class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:border-sky-600 focus:outline-none" />
+          </div>
+          <div>
+            <label for="loginPassword" class="mb-1 block text-xs font-semibold text-slate-700">비밀번호</label>
+            <div class="flex gap-2">
+              <input id="loginPassword" type="password" required autocomplete="current-password" placeholder="비밀번호 입력"
+                class="flex-1 rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:border-sky-600 focus:outline-none" />
+              <button type="submit" class="shrink-0 rounded-xl bg-[#0f294a] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#163a66]">
+                입장
+              </button>
+            </div>
+          </div>
+        </form>
+
+        <p id="authStatus" class="mt-3 min-h-[1.25rem] text-center text-xs text-rose-600"></p>
+
+        <div class="mt-5 border-t border-slate-100 pt-3 text-center text-xs font-semibold text-[#0f294a]">
+          <span id="todayLabel"></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 메인 앱 화면 -->
+  <div id="appShell" class="hidden min-h-screen flex-col">
+    <header class="safe-top sticky top-0 z-20 flex items-center justify-between bg-[#0f294a] px-4 py-2 text-white shadow-md">
+      <div class="flex items-center gap-2.5">
+        <!-- 배경 상자 없이 자연스럽게 녹아드는 로고 (h-12 w-12, 패딩 최소화) -->
+        <img
+          src="./sub_logo1.png"
+          alt="대한민국 공군 항공교통지원센터 로고"
+          onerror="handleLogoError(this)"
+          class="h-13 w-12 shrink-0 rounded-xl bg-white p-0.5 ring-1 ring-white/25 filter drop-shadow-[0_1px_3px_rgba(0,0,0,0.3)] sm:h-13 sm:w-15"
+        />
+        <div>
+          <div class="text-[14px] font-bold leading-tight tracking-tight sm:text-[15px]">항공교통지원센터 근무현황</div>
+          <div class="flex items-center gap-1.5 text-[10px] text-sky-200">
+            <span class="font-medium">항공교통지원센터</span>
+            <span class="text-sky-400/60">|</span>
+            <span id="userEmailBadge"></span>
+          </div>
+        </div>
+      </div>
+      <div class="flex shrink-0 items-center gap-2">
+        <button id="btnSyncNow" type="button" class="rounded-lg bg-sky-700 px-2.5 py-1.5 text-xs font-medium hover:bg-sky-600 transition">동기화</button>
+        <button id="btnLogout" type="button" class="rounded-lg border border-white/20 px-2.5 py-1.5 text-xs hover:bg-white/10 transition">로그아웃</button>
+      </div>
+    </header>
+
+    <main class="safe-bottom mx-auto w-full max-w-6xl flex-1 space-y-4 p-4">
+      <!-- 메뉴 탭 -->
+      <nav class="flex gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-sm">
+        <button id="tabRoster" type="button" data-tab="roster"
+          class="nav-tab flex-1 rounded-xl bg-[#0f294a] px-3 py-2 text-xs font-bold text-white">
+          근무현황
+        </button>
+        <button id="tabMembers" type="button" data-tab="members"
+          class="nav-tab flex-1 rounded-xl bg-slate-100 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-200">
+          인원관리
+        </button>
+        <button id="tabLogs" type="button" data-tab="logs"
+          class="nav-tab flex-1 rounded-xl bg-slate-100 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-200">
+          로그보기
+        </button>
+      </nav>
+
+      <!-- 근무현황 뷰 -->
+      <div id="viewRoster" class="space-y-4">
+        <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <div class="flex flex-col gap-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-0.5 text-xs font-semibold">
+                <button type="button" data-scope-mode="all"
+                  class="scope-mode-btn rounded-lg bg-[#0f294a] px-3 py-1.5 text-white">전체보기</button>
+                <button type="button" data-scope-mode="group"
+                  class="scope-mode-btn rounded-lg px-3 py-1.5 text-slate-700 hover:bg-white">그룹별</button>
+              </div>
+
+              <div class="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-0.5 text-xs font-semibold">
+                <button type="button" data-view-mode="daily"
+                  class="view-mode-btn rounded-lg bg-sky-700 px-3 py-1.5 text-white">일자별</button>
+                <button type="button" data-view-mode="monthly"
+                  class="view-mode-btn rounded-lg px-3 py-1.5 text-slate-700 hover:bg-white">월별</button>
+              </div>
+
+              <input id="rosterDate" type="date" class="rounded-xl border border-slate-300 px-3 py-1.5 text-sm" />
+              <input id="rosterMonth" type="month" class="hidden rounded-xl border border-slate-300 px-3 py-1.5 text-sm" />
+              <select id="groupFilter" class="hidden rounded-xl border border-slate-300 px-3 py-1.5 text-sm"></select>
+            </div>
+          </div>
+        </section>
+
+        <!-- 1. 안전감독관 전용 테이블 (지원대장 기준 + 통신반 주/야) -->
+        <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">안전감독관 현황</h2>
+              <p id="safetyScopeLabel" class="text-[11px] text-slate-500">주간/야간 근무자</p>
+            </div>
+            <label class="flex items-center gap-1.5 text-xs font-medium text-slate-700">
+              <input id="autoSafetyToggle" type="checkbox" checked class="rounded border-slate-300" />
+              안전감독관 자동 산출
+            </label>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full min-w-[540px] border-collapse text-center text-xs">
+              <thead>
+                <tr>
+                  <th class="border border-slate-300 bg-slate-800 px-1 py-2 font-bold text-white">일자/요일</th>
+                  <th class="border border-slate-300 bg-sky-600 px-1 py-2 font-bold text-white">안전감독관 주간</th>
+                  <th class="border border-slate-300 bg-indigo-900 px-1 py-2 font-bold text-white">안전감독관 야간</th>
+                  <th class="border border-slate-300 bg-sky-700 px-5 py-2 font-bold text-white">통신반 주간</th>
+                  <th class="border border-slate-300 bg-indigo-950 px-5 py-2 font-bold text-white">통신반 야간</th>
+                </tr>
+              </thead>
+              <tbody id="safetyTableBody"></tbody>
+            </table>
+          </div> 
+        </section>
+
+        <!-- 근무 오버라이드 패널 (일자별 전용) -->
+        <section id="overridePanel" class="hidden rounded-2xl border border-sky-200 bg-sky-50/70 p-4 shadow-sm">
+          <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">근무 변경</h2>
+              <p id="overrideTargetLabel" class="text-xs text-slate-600">대상 미선택</p>
+            </div>
+            <button id="btnCloseOverride" type="button" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50">
+              닫기
+            </button>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" data-override="휴가" class="ov-btn rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-700">휴가</button>
+            <button type="button" data-override="반가" class="ov-btn rounded-lg bg-teal-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-teal-800">반가</button>
+            <button type="button" data-override="교육" class="ov-btn rounded-lg bg-cyan-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-cyan-800">교육</button>
+            <button type="button" data-override="출장" class="ov-btn rounded-lg bg-slate-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800">출장</button>
+            <button type="button" data-override="기타" class="ov-btn rounded-lg bg-indigo-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-800">기타</button>
+            <button type="button" data-override="CLEAR" class="ov-btn rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100">오버라이드 해제</button>
+          </div>
+        </section>
+
+        <!-- 2. 근무현황 전용 테이블 -->
+        <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-sm font-bold text-slate-900">근무현황</h2>
+            <span id="rosterScopeLabel" class="text-[11px] text-slate-500">전체보기 · 일자별</span>
+          </div>
+          <div id="rosterTables" class="space-y-4"></div>
+        </section>
+      </div>
+
+      <!-- 인원관리 뷰 -->
+      <div id="viewMembers" class="hidden space-y-4">
+        <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">지원대·그룹 관리</h2>
+              <p class="text-xs text-slate-500">기본 6개 그룹(지원대장, 1지원대, 2지원대, 3지원대, 통신반, 주간조)은 유지되며 추가 그룹을 생성·삭제할 수 있습니다.</p>
+            </div>
+            <button id="btnResetDefaultMembers" type="button"
+              class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+              기본 편성 복원
+            </button>
+          </div>
+
+          <form id="addGroupForm" class="flex flex-wrap gap-2">
+            <input id="newGroupName" type="text" required placeholder="추가할 그룹명 (예: 4지원대)"
+              class="min-w-[200px] flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-sky-600 focus:outline-none" />
+            <select id="newGroupPatternType" class="rounded-xl border border-slate-300 px-3 py-2 text-sm">
+              <option value="support">지원대 패턴 (주간1·주간2·야간1·야간2·비번1·비번2)</option>
+              <option value="comm">4교대 패턴 (주간·야간·비번1·비번2)</option>
+              <option value="day">주간조 패턴 (평일 주간 / 주말·공휴일 비번)</option>
+            </select>
+            <button type="submit" class="rounded-xl bg-sky-700 px-4 py-2 text-sm font-bold text-white hover:bg-sky-800">
+              그룹 추가
+            </button>
+          </form>
+          <div id="groupChips" class="mt-3 flex flex-wrap gap-2"></div>
+        </section>
+
+        <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <h2 class="mb-3 text-sm font-bold text-slate-900">인원 추가</h2>
+          <form id="addMemberForm" class="grid gap-2 sm:grid-cols-[180px_1fr_auto]">
+            <select id="memberGroupSelect" class="rounded-xl border border-slate-300 px-3 py-2 text-sm"></select>
+            <input id="newMemberName" type="text" required placeholder="추가할 인원 성명/구분 입력"
+              class="rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-sky-600 focus:outline-none" />
+            <button type="submit" class="rounded-xl bg-[#0f294a] px-4 py-2 text-sm font-bold text-white hover:bg-[#163a66]">
+              추가
+            </button>
+          </form>
+          <p id="memberActionStatus" class="mt-2 min-h-[1.1rem] text-xs text-sky-700"></p>
+        </section>
+
+        <section id="memberManageList" class="space-y-4"></section>
+      </div>
+
+      <!-- 로그보기 뷰 -->
+      <div id="viewLogs" class="hidden space-y-4">
+        <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">내용 수정 로그</h2>
+              <p id="logMetaLabel" class="text-xs text-slate-500">최근 30일간 보관 · 한페이지당 20건씩 표시</p>
+            </div>
+            <button id="btnSaveSnapshot" type="button"
+              class="rounded-xl bg-indigo-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-800">
+              변경 일시 기록·동기화
+            </button>
+          </div>
+          <div id="logList" class="divide-y divide-slate-100 rounded-xl border border-slate-100"></div>
+          <div id="logPagination" class="mt-3 flex flex-wrap items-center justify-center gap-1.5"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const BASELINE_DATE = '2026-12-24';
+    const DEFAULT_SB_URL = 'https://xojgxtljozgbgipbbfpe.supabase.co';
+    const DEFAULT_SB_KEY = 'sb_publishable_K0HDutX641oO7ugyaBtnwQ_i4WJiRwl';
+    const STATE_ROW_ID = 'main_roster';
+    const CORE_SIX_GROUPS = ['지원대장', '1지원대', '2지원대', '3지원대', '통신반', '주간조'];
+    const SAFETY_ELIGIBLE_GROUPS = ['지원대장'];
+    const KO_WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
+
+    const KOREAN_HOLIDAYS = new Set([
+      '2026-01-01', '2026-02-16', '2026-02-17', '2026-02-18',
+      '2026-03-01', '2026-03-02', '2026-05-05', '2026-05-24',
+      '2026-05-25', '2026-06-06', '2026-08-15', '2026-08-17',
+      '2026-09-24', '2026-09-25', '2026-09-26', '2026-10-03',
+      '2026-10-05', '2026-10-09', '2026-12-25'
+    ]);
+
+    const OVERRIDE_SHIFT_MAP = {
+      휴가: '휴가',
+      반가: '반가',
+      교육: '교육',
+      출장: '출장',
+      기타: '기타'
+    };
+
+    const PATTERN_PRESETS = {
+      support: { pattern: ['주간1', '주간2', '야간1', '야간2', '비번1', '비번2'], phaseOffset: 0, type: 'support' },
+      comm: { pattern: ['주간', '야간', '비번1', '비번2'], phaseOffset: 0, type: 'comm' },
+      day: { pattern: ['주간'], phaseOffset: 0, type: 'day' }
+    };
+
+    const DEFAULT_GROUPS = [
+      { name: '지원대장', pattern: ['주간', '야간', '비번1', '비번2'], phaseOffset: 0, type: 'comm', members: ['이진주', '이강석', '조영욱', '강건우'] },
+      { name: '1지원대', pattern: ['주간1', '주간2', '야간1', '야간2', '비번1', '비번2'], phaseOffset: 4, type: 'support', members: ['최정훈', '김현철', '김건형'] },
+      { name: '2지원대', pattern: ['주간1', '주간2', '야간1', '야간2', '비번1', '비번2'], phaseOffset: 0, type: 'support', members: ['정대철', '권오성', '장윤서'] },
+      { name: '3지원대', pattern: ['주간1', '주간2', '야간1', '야간2', '비번1', '비번2'], phaseOffset: 2, type: 'support', members: ['박배근', '서상현', '주민지'] },
+      { name: '통신반', pattern: ['주간', '야간', '비번1', '비번2'], phaseOffset: 0, type: 'comm', members: ['박한용', '오형민', '김지훈', '송재협'] },
+      { name: '주간조', pattern: ['주간'], phaseOffset: 0, type: 'day', members: ['황윤임', '유승엽', '장경호', '윤창현', '백기쁨', '최아령', '이태훈'] }
+    ];
+
+    function cloneDefaultGroups() {
+      return DEFAULT_GROUPS.map((g) => ({
+        name: g.name,
+        pattern: [...g.pattern],
+        phaseOffset: Number(g.phaseOffset || 0),
+        type: g.type || 'support',
+        members: [...g.members]
+      }));
+    }
+
+    function normalizeGroups(rawGroups) {
+      if (!Array.isArray(rawGroups) || !rawGroups.length) return cloneDefaultGroups();
+      const mapByName = new Map();
+      rawGroups.forEach((item) => {
+        if (!item || !item.name) return;
+        const name = String(item.name).trim();
+        if (!name) return;
+        const def = DEFAULT_GROUPS.find((d) => d.name === name);
+        mapByName.set(name, {
+          name,
+          pattern: Array.isArray(item.pattern) && item.pattern.length ? [...item.pattern] : (def ? [...def.pattern] : [...PATTERN_PRESETS.support.pattern]),
+          phaseOffset: Number.isFinite(Number(item.phaseOffset)) ? Number(item.phaseOffset) : (def ? def.phaseOffset : 0),
+          type: item.type || (def ? def.type : 'support'),
+          members: Array.isArray(item.members)
+            ? item.members.map((m) => (typeof m === 'string' ? m.trim() : String(m?.name || '').trim())).filter(Boolean)
+            : []
+        });
+      });
+
+      const ordered = CORE_SIX_GROUPS.map((name) => mapByName.get(name) || cloneDefaultGroups().find((d) => d.name === name));
+      mapByName.forEach((grp, name) => {
+        if (!CORE_SIX_GROUPS.includes(name)) ordered.push(grp);
+      });
+      return ordered;
+    }
+
+    let sbClient = null;
+    let realtimeChannel = null;
+    let selectedMember = null;
+    let activeTab = 'roster';
+    let viewMode = 'daily';
+    let scopeMode = 'all';
+    
+    // 로그 화면 분할
+    const LOG_PAGE_SIZE = 20;
+    const LOG_RETENTION_DAYS = 30;
+    let logCurrentPage = 1;
+    let appState = {
+      groups: cloneDefaultGroups(),
+      overrides: {},
+      safety: { day: '-', night: '-', auto: true, manualDay: '', manualNight: '' },
+      logs: []
+    };
+
+    function formatTodayKo() {
+      return new Date().toLocaleDateString('ko-KR', {
+        year: 'numeric', month: 'long', day: 'numeric', weekday: 'short', timeZone: 'Asia/Seoul'
+      });
+    }
+
+    function getKstTodayIso() {
+      const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit'
+      }).formatToParts(new Date());
+      const y = parts.find((p) => p.type === 'year').value;
+      const m = parts.find((p) => p.type === 'month').value;
+      const d = parts.find((p) => p.type === 'day').value;
+      return `${y}-${m}-${d}`;
+    }
+
+    function dayDiffFromBaseline(dateStr) {
+      const a = Date.parse(BASELINE_DATE + 'T00:00:00Z');
+      const b = Date.parse(dateStr + 'T00:00:00Z');
+      return Math.floor((b - a) / 86400000);
+    }
+
+    function getDayOfWeekKst(dateStr) {
+      return new Date(dateStr + 'T00:00:00+09:00').getUTCDay();
+    }
+
+    function isHolidayOrWeekend(dateStr) {
+      if (KOREAN_HOLIDAYS.has(dateStr)) return true;
+      const dow = getDayOfWeekKst(dateStr);
+      return dow === 0 || dow === 6;
+    }
+
+    function getDateHeaderClass(dateStr, baseClass = 'bg-slate-100 text-slate-700') {
+      const dow = getDayOfWeekKst(dateStr);
+      if (KOREAN_HOLIDAYS.has(dateStr) || dow === 0) return 'bg-rose-50 text-rose-700 font-bold';
+      if (dow === 6) return 'bg-blue-50 text-blue-700 font-bold';
+      return baseClass;
+    }
+
+    function formatDateWithWeekday(dateStr, mode = 'full') {
+      const dow = KO_WEEKDAYS[getDayOfWeekKst(dateStr)];
+      if (mode === 'short') return `${dateStr.slice(5)}(${dow})`;
+      if (mode === 'day') return `${dateStr.slice(8)}(${dow})`;
+      return `${dateStr}(${dow})`;
+    }
+
+    function getOverrideEntry(groupName, memberIdx, dateStr) {
+      const key = `${dateStr}:${groupName}:${memberIdx}`;
+      const entry = appState.overrides?.[key];
+      if (!entry) return null;
+      if (typeof entry === 'string') return { type: entry, shift: entry };
+      return entry;
+    }
+
+    function computeShift(group, memberIdx, dateStr) {
+      const override = getOverrideEntry(group.name, memberIdx, dateStr);
+      if (override) {
+        return {
+          shift: override.shift || OVERRIDE_SHIFT_MAP[override.type] || '비번1',
+          tag: override.type || null
+        };
+      }
+      if (group.name === '주간조' || group.type === 'day') {
+        return { shift: isHolidayOrWeekend(dateStr) ? '비번' : '주간', tag: null };
+      }
+
+      const diff = dayDiffFromBaseline(dateStr);
+      const offset = Number(group.phaseOffset || 0);
+      const isSupportGroup = group.type === 'support' || /지원대$/.test(group.name);
+      const step = isSupportGroup ? (diff + offset) : (diff + offset + memberIdx);
+      const idx = ((step % group.pattern.length) + group.pattern.length) % group.pattern.length;
+      return { shift: group.pattern[idx], tag: null };
+    }
+
+    function computeCommDutyForDate(dateStr) {
+      const commGroup = appState.groups.find((g) => g.name === '통신반');
+      if (!commGroup || !commGroup.members.length) return { day: '-', night: '-' };
+      const dayList = [];
+      const nightList = [];
+      commGroup.members.forEach((name, idx) => {
+        const override = getOverrideEntry(commGroup.name, idx, dateStr);
+        if (override && ['휴가', '교육', '출장', '기타'].includes(override.type)) return;
+        const { shift } = computeShift(commGroup, idx, dateStr);
+        if (shift.startsWith('주간')) dayList.push(name);
+        if (shift.startsWith('야간')) nightList.push(name);
+      });
+      return {
+        day: dayList.length ? dayList.join(', ') : '-',
+        night: nightList.length ? nightList.join(', ') : '-'
+      };
+    }
+
+    function computeSafetyOfficers(dateStr) {
+      if (appState.safety && appState.safety.auto === false) {
+        return {
+          day: appState.safety.manualDay || '-',
+          night: appState.safety.manualNight || '-'
+        };
+      }
+
+      const leaderGroup = appState.groups.find((g) => SAFETY_ELIGIBLE_GROUPS.includes(g.name));
+      if (!leaderGroup || !leaderGroup.members.length) return { day: '-', night: '-' };
+
+      const dayList = [];
+      const nightList = [];
+      leaderGroup.members.forEach((name, idx) => {
+        const override = getOverrideEntry(leaderGroup.name, idx, dateStr);
+        if (override && ['휴가', '교육', '출장', '기타'].includes(override.type)) return;
+        const { shift } = computeShift(leaderGroup, idx, dateStr);
+        if (shift.startsWith('주간')) dayList.push(name);
+        if (shift.startsWith('야간')) nightList.push(name);
+      });
+
+      return {
+        day: dayList.length ? dayList.join(', ') : '-',
+        night: nightList.length ? nightList.join(', ') : '-'
+      };
+    }
+
+    function badgeClass(shift) {
+      if (shift.startsWith('주간')) return 'badge-day';
+      if (shift.startsWith('야간')) return 'badge-night';
+      if (shift === '교육' || shift === '출장') return 'bg-amber-700 text-white';
+      return 'badge-off';
+    }
+
+    function getMonthDates(monthStr) {
+      const [y, m] = monthStr.split('-').map(Number);
+      if (!y || !m) return [];
+      const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
+      const list = [];
+      for (let d = 1; d <= lastDay; d += 1) {
+        const dd = String(d).padStart(2, '0');
+        const mm = String(m).padStart(2, '0');
+        list.push(`${y}-${mm}-${dd}`);
+      }
+      return list;
+    }
+
+    function syncGroupSelects() {
+      const filterEl = document.getElementById('groupFilter');
+      const prevFilter = filterEl.value;
+      filterEl.innerHTML = appState.groups.map((g) => `<option value="${g.name}">${g.name}</option>`).join('');
+      filterEl.value = appState.groups.some((g) => g.name === prevFilter) ? prevFilter : (appState.groups[0]?.name || '통신반');
+
+      const memberSelect = document.getElementById('memberGroupSelect');
+      const prevMemberGrp = memberSelect.value;
+      memberSelect.innerHTML = appState.groups.map((g) => `<option value="${g.name}">${g.name}</option>`).join('');
+      memberSelect.value = appState.groups.some((g) => g.name === prevMemberGrp) ? prevMemberGrp : '통신반';
+    }
+
+    function renderSafetyTable() {
+      document.getElementById('safetyScopeLabel').textContent = '지원대장';
+      const tbody = document.getElementById('safetyTableBody');
+      const dates = viewMode === 'monthly'
+        ? getMonthDates(document.getElementById('rosterMonth').value || getKstTodayIso().slice(0, 7))
+        : [document.getElementById('rosterDate').value || BASELINE_DATE];
+
+      tbody.innerHTML = dates.map((dateStr) => {
+        const safety = computeSafetyOfficers(dateStr);
+        const comm = computeCommDutyForDate(dateStr);
+        const label = viewMode === 'monthly'
+          ? formatDateWithWeekday(dateStr, 'short')
+          : formatDateWithWeekday(dateStr, 'full');
+        const dateCls = getDateHeaderClass(dateStr, 'bg-slate-50 text-slate-700');
+        return `<tr>
+          <td class="border border-slate-200 px-2 py-2 whitespace-nowrap ${dateCls}">${label}</td>
+          <td class="border border-slate-200 bg-sky-100/70 px-2 py-2 font-semibold text-slate-900">${safety.day}</td>
+          <td class="border border-slate-200 bg-indigo-100/70 px-2 py-2 font-semibold text-slate-900">${safety.night}</td>
+          <td class="border border-slate-200 bg-sky-50 px-2 py-2 font-semibold text-sky-950">${comm.day}</td>
+          <td class="border border-slate-200 bg-indigo-50 px-2 py-2 font-semibold text-indigo-950">${comm.night}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    function bindOverrideRowClicks(container, dateStr) {
+      container.querySelectorAll('tr[data-group]').forEach((tr) => {
+        tr.addEventListener('click', () => {
+          selectedMember = {
+            dateStr,
+            groupName: tr.dataset.group,
+            memberIdx: Number(tr.dataset.idx),
+            name: tr.dataset.name
+          };
+          document.getElementById('overrideTargetLabel').textContent =
+            `${formatDateWithWeekday(dateStr, 'full')} · ${selectedMember.groupName} · ${selectedMember.name}`;
+          document.getElementById('overridePanel').classList.remove('hidden');
+        });
+      });
+    }
+
+    function getGroupAccentStyle(groupName) {
+      if (groupName === '지원대장') return 'border-l-4 border-l-slate-800';
+      if (groupName === '통신반') return 'border-l-4 border-l-sky-700';
+      if (groupName === '주간조') return 'border-l-4 border-l-emerald-700';
+      if (/지원대$/.test(groupName)) return 'border-l-4 border-l-indigo-700';
+      return 'border-l-4 border-l-slate-500';
+    }
+
+    function renderAllGroupsDailyMatrix(dateStr, container) {
+      const dateCls = getDateHeaderClass(dateStr, 'bg-slate-100 text-slate-700');
+
+      container.innerHTML = appState.groups.map((group) => {
+        const rows = group.members.length
+          ? group.members.map((name, idx) => {
+              const { shift, tag } = computeShift(group, idx, dateStr);
+              const tagHtml = tag ? `<span class="ml-1.5 rounded bg-slate-200 px-1.5 py-0.5 text-[11px] font-semibold text-slate-800">${tag}</span>` : '';
+              return `<tr class="cursor-pointer hover:bg-sky-50/70" data-group="${group.name}" data-idx="${idx}" data-name="${name}">
+                <td class="border border-slate-200 px-3 py-2 text-left font-medium">${name}${tagHtml}</td>
+                <td class="w-32 border border-slate-200 px-3 py-2 text-center">
+                  <span class="${badgeClass(shift)} inline-block rounded-md px-2.5 py-0.5 text-xs font-bold">${shift}</span>
+                </td>
+              </tr>`;
+            }).join('')
+          : `<tr><td colspan="2" class="border border-slate-200 px-3 py-3 text-center text-xs text-slate-400">등록된 인원 없음</td></tr>`;
+
+        return `<div class="rounded-xl border border-slate-200 bg-slate-50/40 p-3 ${getGroupAccentStyle(group.name)}">
+          <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <h3 class="text-sm font-bold text-slate-900">${group.name}</h3>
+              <span class="rounded-full bg-slate-200/80 px-2 py-0.5 text-[11px] font-semibold text-slate-700">${group.members.length}명</span>
+            </div>
+            <span class="text-[11px] whitespace-nowrap text-slate-500">${group.pattern.join(' · ')}</span>
+          </div>
+          <div class="overflow-x-auto rounded-lg bg-white">
+            <table class="w-full border-collapse text-sm">
+              <thead>
+                <tr class="bg-slate-100 text-xs text-slate-700">
+                  <th class="border border-slate-200 px-3 py-2 text-left">성명/구분</th>
+                  <th class="w-44 border border-slate-200 px-3 py-2 text-center ${dateCls}">근무 (${formatDateWithWeekday(dateStr, 'full')})</th>
+                </tr>
+              </thead>
+              <tbody>${rows}</tbody>
+            </table>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    function renderAllGroupsMonthlyMatrix(monthStr, container) {
+      const dates = getMonthDates(monthStr);
+      const dayHeaders = dates.map((d) => {
+        const hdrCls = getDateHeaderClass(d, 'bg-slate-100 text-slate-700');
+        return `<th class="border border-slate-200 px-1.5 py-1.5 text-[11px] whitespace-nowrap ${hdrCls}">${formatDateWithWeekday(d, 'day')}</th>`;
+      }).join('');
+
+      container.innerHTML = appState.groups.map((group) => {
+        const rows = group.members.length
+          ? group.members.map((name, idx) => {
+              const cells = dates.map((d) => {
+                const { shift } = computeShift(group, idx, d);
+                return `<td class="border border-slate-200 px-1 py-1 text-center">
+                  <span class="${badgeClass(shift)} inline-block rounded px-1.5 py-0.5 text-[10px] font-bold">${shift}</span>
+                </td>`;
+              }).join('');
+              return `<tr>
+                <td class="sticky left-0 z-10 border border-slate-200 bg-white px-2.5 py-1.5 text-left text-xs font-semibold whitespace-nowrap">${name}</td>
+                ${cells}
+              </tr>`;
+            }).join('')
+          : `<tr><td colspan="${dates.length + 1}" class="border border-slate-200 px-3 py-3 text-center text-xs text-slate-400">등록된 인원 없음</td></tr>`;
+
+        return `<div class="rounded-xl border border-slate-200 bg-slate-50/40 p-3 ${getGroupAccentStyle(group.name)}">
+          <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <h3 class="text-sm font-bold text-slate-900">${group.name}</h3>
+              <span class="rounded-full bg-slate-200/80 px-2 py-0.5 text-[11px] font-semibold text-slate-700">${group.members.length}명</span>
+            </div>
+            <span class="text-[11px] text-slate-500">${monthStr}</span>
+          </div>
+          <div class="overflow-x-auto rounded-lg bg-white">
+            <table class="w-full border-collapse text-xs">
+              <thead>
+                <tr>
+                  <th class="sticky left-0 z-10 border border-slate-200 bg-slate-200 px-2.5 py-1.5 text-left">성명</th>
+                  ${dayHeaders}
+                </tr>
+              </thead>
+              <tbody>${rows}</tbody>
+            </table>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    function renderRoster() {
+      syncGroupSelects();
+      renderSafetyTable();
+
+      const filter = document.getElementById('groupFilter').value;
+      const container = document.getElementById('rosterTables');
+
+      document.getElementById('rosterScopeLabel').textContent =
+        `${scopeMode === 'all' ? '전체보기' : filter} · ${viewMode === 'monthly' ? '월별' : '일자별'}`;
+
+      if (scopeMode === 'all') {
+        if (viewMode === 'monthly') {
+          document.getElementById('overridePanel').classList.add('hidden');
+          const monthStr = document.getElementById('rosterMonth').value || getKstTodayIso().slice(0, 7);
+          renderAllGroupsMonthlyMatrix(monthStr, container);
+          return;
+        }
+        const dateStr = document.getElementById('rosterDate').value || BASELINE_DATE;
+        renderAllGroupsDailyMatrix(dateStr, container);
+        bindOverrideRowClicks(container, dateStr);
+        return;
+      }
+
+      const targetGroups = appState.groups.filter((g) => g.name === filter);
+      if (viewMode === 'monthly') {
+        document.getElementById('overridePanel').classList.add('hidden');
+        const monthStr = document.getElementById('rosterMonth').value || getKstTodayIso().slice(0, 7);
+        const dates = getMonthDates(monthStr);
+
+        container.innerHTML = targetGroups.map((group) => {
+          const dayHeaders = dates.map((d) => {
+            const hdrCls = getDateHeaderClass(d, 'bg-slate-100 text-slate-700');
+            return `<th class="border border-slate-200 px-1.5 py-1.5 text-[11px] whitespace-nowrap ${hdrCls}">${formatDateWithWeekday(d, 'day')}</th>`;
+          }).join('');
+
+          const rows = group.members.length
+            ? group.members.map((name, idx) => {
+                const cells = dates.map((d) => {
+                  const { shift } = computeShift(group, idx, d);
+                  return `<td class="border border-slate-200 px-1 py-1 text-center">
+                    <span class="${badgeClass(shift)} inline-block rounded px-1.5 py-0.5 text-[10px] font-bold">${shift}</span>
+                  </td>`;
+                }).join('');
+                return `<tr>
+                  <td class="sticky left-0 z-10 border border-slate-200 bg-white px-2.5 py-1.5 text-left text-xs font-semibold whitespace-nowrap">${name}</td>
+                  ${cells}
+                </tr>`;
+              }).join('')
+            : `<tr><td colspan="${dates.length + 1}" class="border border-slate-200 px-3 py-4 text-center text-xs text-slate-400">등록된 인원이 없습니다.</td></tr>`;
+
+          return `<div class="rounded-xl border border-slate-200 p-3">
+            <div class="mb-2 flex items-center justify-between">
+              <h3 class="text-sm font-bold text-slate-900">${group.name} (${monthStr})</h3>
+              <span class="text-xs text-slate-500">${group.members.length}명</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full border-collapse text-xs">
+                <thead>
+                  <tr>
+                    <th class="sticky left-0 z-10 border border-slate-200 bg-slate-200 px-2.5 py-1.5 text-left">성명</th>
+                    ${dayHeaders}
+                  </tr>
+                </thead>
+                <tbody>${rows}</tbody>
+              </table>
+            </div>
+          </div>`;
+        }).join('');
+        return;
+      }
+
+      const dateStr = document.getElementById('rosterDate').value || BASELINE_DATE;
+      container.innerHTML = targetGroups.map((group) => {
+        const rows = group.members.length
+          ? group.members.map((name, idx) => {
+              const { shift, tag } = computeShift(group, idx, dateStr);
+              const tagHtml = tag ? `<span class="ml-1.5 rounded bg-slate-200 px-1.5 py-0.5 text-[11px] font-semibold text-slate-800">${tag}</span>` : '';
+              return `<tr class="cursor-pointer hover:bg-sky-50/60" data-group="${group.name}" data-idx="${idx}" data-name="${name}">
+                <td class="border border-slate-200 px-3 py-2 text-left font-medium">${name}${tagHtml}</td>
+                <td class="border border-slate-200 px-3 py-2 text-center">
+                  <span class="${badgeClass(shift)} inline-block rounded-md px-2.5 py-0.5 text-xs font-bold">${shift}</span>
+                </td>
+              </tr>`;
+            }).join('')
+          : `<tr><td colspan="2" class="border border-slate-200 px-3 py-4 text-center text-xs text-slate-400">등록된 인원이 없습니다. 인원관리 탭에서 추가하세요.</td></tr>`;
+
+        return `<div class="rounded-xl border border-slate-200 p-3">
+          <div class="mb-2 flex items-center justify-between">
+            <h3 class="text-sm font-bold text-slate-900">${group.name} (${formatDateWithWeekday(dateStr, 'full')})</h3>
+            <span class="text-[11px] whitespace-nowrap text-slate-500">${group.pattern.join(' · ')}</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full border-collapse text-sm">
+              <thead>
+                <tr class="bg-slate-100 text-xs text-slate-700">
+                  <th class="border border-slate-200 px-3 py-2 text-left">성명/구분</th>
+                  <th class="w-28 border border-slate-200 px-3 py-2 text-center">근무</th>
+                </tr>
+              </thead>
+              <tbody>${rows}</tbody>
+            </table>
+          </div>
+        </div>`;
+      }).join('');
+
+      bindOverrideRowClicks(container, dateStr);
+    }
+
+    function remapOverridesAfterReorder(groupName, indexMap) {
+      const next = {};
+      const prefix = `:${groupName}:`;
+      Object.entries(appState.overrides || {}).forEach(([key, val]) => {
+        const idxPos = key.indexOf(prefix);
+        if (idxPos === -1) { next[key] = val; return; }
+        const dateStr = key.slice(0, idxPos);
+        const oldIdx = Number(key.slice(idxPos + prefix.length));
+        const newIdx = indexMap.get(oldIdx);
+        if (newIdx !== undefined) next[`${dateStr}:${groupName}:${newIdx}`] = val;
+      });
+      appState.overrides = next;
+    }
+
+    function moveOverrideToGroup(fromGroupName, fromIdx, toGroupName, toIdx) {
+      const next = {};
+      const fromPrefix = `:${fromGroupName}:`;
+      Object.entries(appState.overrides || {}).forEach(([key, val]) => {
+        const pos = key.indexOf(fromPrefix);
+        if (pos === -1) { next[key] = val; return; }
+        const dateStr = key.slice(0, pos);
+        const oldIdx = Number(key.slice(pos + fromPrefix.length));
+        if (oldIdx === fromIdx) next[`${dateStr}:${toGroupName}:${toIdx}`] = val;
+        else next[`${dateStr}:${fromGroupName}:${oldIdx > fromIdx ? oldIdx - 1 : oldIdx}`] = val;
+      });
+      appState.overrides = next;
+    }
+
+    function renderGroupChips() {
+      const chips = document.getElementById('groupChips');
+      chips.innerHTML = appState.groups.map((g) => {
+        const isCore = CORE_SIX_GROUPS.includes(g.name);
+        return `<span class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-700">
+          ${g.name} (${g.members.length})
+          ${isCore ? '' : `<button type="button" data-del-group="${g.name}" class="text-rose-600 hover:text-rose-800">×</button>`}
+        </span>`;
+      }).join('');
+
+      chips.querySelectorAll('button[data-del-group]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const name = btn.dataset.delGroup;
+          const targetIdx = appState.groups.findIndex((g) => g.name === name);
+          if (targetIdx === -1 || CORE_SIX_GROUPS.includes(name)) return;
+          const removedGroup = appState.groups[targetIdx];
+          const fallbackGroup = appState.groups.find((g) => g.name === '주간조') || appState.groups[0];
+          removedGroup.members.forEach((memberName, idx) => {
+            const newIdx = fallbackGroup.members.length;
+            fallbackGroup.members.push(memberName);
+            moveOverrideToGroup(name, idx, fallbackGroup.name, newIdx);
+          });
+          appState.groups.splice(targetIdx, 1);
+          document.getElementById('memberActionStatus').textContent = `'${name}' 그룹이 삭제되고 인원은 '${fallbackGroup.name}'로 이동했습니다.`;
+          renderMemberManager();
+          renderRoster();
+          await recordChangeTimestampOnly();
+        });
+      });
+    }
+
+    function renderMemberManager() {
+      syncGroupSelects();
+      renderGroupChips();
+      const container = document.getElementById('memberManageList');
+
+      container.innerHTML = appState.groups.map((group) => {
+        const groupOptions = appState.groups
+          .map((g) => `<option value="${g.name}" ${g.name === group.name ? 'selected' : ''}>${g.name}</option>`)
+          .join('');
+
+        const rows = group.members.length
+          ? group.members.map((name, idx) => `
+            <tr data-group="${group.name}" data-idx="${idx}">
+              <td class="w-12 border border-slate-200 px-2 py-2 text-center text-xs text-slate-500">${idx + 1}</td>
+              <td class="border border-slate-200 px-2 py-1.5">
+                <input type="text" value="${name.replace(/"/g, '&quot;')}" data-role="name-input"
+                  class="w-full rounded-lg border border-slate-300 px-2.5 py-1 text-sm focus:border-sky-600 focus:outline-none" />
+              </td>
+              <td class="w-36 border border-slate-200 px-2 py-1.5">
+                <select data-role="group-select" class="w-full rounded-lg border border-slate-300 px-2 py-1 text-xs">${groupOptions}</select>
+              </td>
+              <td class="w-44 border border-slate-200 px-2 py-1.5 text-center">
+                <div class="inline-flex items-center gap-1">
+                  <button type="button" data-action="up" ${idx === 0 ? 'disabled' : ''} class="rounded border border-slate-300 px-2 py-1 text-xs hover:bg-slate-100 disabled:opacity-40">↑</button>
+                  <button type="button" data-action="down" ${idx === group.members.length - 1 ? 'disabled' : ''} class="rounded border border-slate-300 px-2 py-1 text-xs hover:bg-slate-100 disabled:opacity-40">↓</button>
+                  <button type="button" data-action="save" class="rounded bg-sky-700 px-2.5 py-1 text-xs font-semibold text-white hover:bg-sky-800">저장</button>
+                  <button type="button" data-action="delete" class="rounded bg-rose-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-rose-700">삭제</button>
+                </div>
+              </td>
+            </tr>
+          `).join('')
+          : `<tr><td colspan="4" class="border border-slate-200 px-3 py-4 text-center text-xs text-slate-400">등록된 인원이 없습니다.</td></tr>`;
+
+        return `<div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <div class="mb-2 flex items-center justify-between">
+            <h3 class="text-sm font-bold text-slate-900">${group.name}</h3>
+            <span class="text-xs text-slate-500">${group.members.length}명</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full border-collapse text-sm">
+              <thead>
+                <tr class="bg-slate-100 text-xs text-slate-700">
+                  <th class="border border-slate-200 px-2 py-2 text-center">순번</th>
+                  <th class="border border-slate-200 px-3 py-2 text-left">성명/구분</th>
+                  <th class="border border-slate-200 px-2 py-2 text-center">소속 그룹</th>
+                  <th class="border border-slate-200 px-2 py-2 text-center">관리</th>
+                </tr>
+              </thead>
+              <tbody>${rows}</tbody>
+            </table>
+          </div>
+        </div>`;
+      }).join('');
+
+      container.querySelectorAll('button[data-action]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const tr = btn.closest('tr');
+          const groupName = tr.dataset.group;
+          const idx = Number(tr.dataset.idx);
+          const group = appState.groups.find((g) => g.name === groupName);
+          if (!group) return;
+
+          const action = btn.dataset.action;
+          const statusEl = document.getElementById('memberActionStatus');
+
+          if (action === 'save') {
+            const nextName = tr.querySelector('[data-role="name-input"]').value.trim();
+            const targetGroupName = tr.querySelector('[data-role="group-select"]').value;
+            if (!nextName) return;
+            if (targetGroupName !== groupName) {
+              const targetGroup = appState.groups.find((g) => g.name === targetGroupName);
+              if (!targetGroup) return;
+              group.members.splice(idx, 1);
+              const newIdx = targetGroup.members.length;
+              targetGroup.members.push(nextName);
+              moveOverrideToGroup(groupName, idx, targetGroupName, newIdx);
+              statusEl.textContent = `'${nextName}' 소속이 ${groupName} → ${targetGroupName}으로 변경되었습니다.`;
+            } else {
+              group.members[idx] = nextName;
+              statusEl.textContent = `${groupName} ${idx + 1}번 인원 이름이 수정되었습니다.`;
+            }
+          } else if (action === 'delete') {
+            group.members.splice(idx, 1);
+            const map = new Map();
+            group.members.forEach((_, i) => map.set(i < idx ? i : i + 1, i));
+            remapOverridesAfterReorder(groupName, map);
+            statusEl.textContent = `${groupName} 인원이 삭제되었습니다.`;
+          } else if (action === 'up' && idx > 0) {
+            [group.members[idx - 1], group.members[idx]] = [group.members[idx], group.members[idx - 1]];
+            const map = new Map(group.members.map((_, i) => [i, i]));
+            map.set(idx - 1, idx); map.set(idx, idx - 1);
+            remapOverridesAfterReorder(groupName, map);
+            statusEl.textContent = `${groupName} 인원 순서가 변경되었습니다.`;
+          } else if (action === 'down' && idx < group.members.length - 1) {
+            [group.members[idx + 1], group.members[idx]] = [group.members[idx], group.members[idx + 1]];
+            const map = new Map(group.members.map((_, i) => [i, i]));
+            map.set(idx + 1, idx); map.set(idx, idx + 1);
+            remapOverridesAfterReorder(groupName, map);
+            statusEl.textContent = `${groupName} 인원 순서가 변경되었습니다.`;
+          }
+
+          renderMemberManager();
+          renderRoster();
+          await recordChangeTimestampOnly();
+        });
+      });
+    }
+
+    function switchTab(tab) {
+      activeTab = tab;
+      document.getElementById('viewRoster').classList.toggle('hidden', tab !== 'roster');
+      document.getElementById('viewMembers').classList.toggle('hidden', tab !== 'members');
+      document.getElementById('viewLogs').classList.toggle('hidden', tab !== 'logs');
+      document.querySelectorAll('.nav-tab').forEach((btn) => {
+        const isActive = btn.dataset.tab === tab;
+        btn.className = isActive
+          ? 'nav-tab flex-1 rounded-xl bg-[#0f294a] px-3 py-2 text-xs font-bold text-white'
+          : 'nav-tab flex-1 rounded-xl bg-slate-100 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-200';
+      });
+      if (tab === 'members') renderMemberManager();
+      else if (tab === 'logs') renderLogs();
+      else renderRoster();
+    }
+
+    function setScopeMode(mode) {
+      scopeMode = mode;
+      document.getElementById('groupFilter').classList.toggle('hidden', mode !== 'group');
+      document.querySelectorAll('.scope-mode-btn').forEach((btn) => {
+        const active = btn.dataset.scopeMode === mode;
+        btn.className = active
+          ? 'scope-mode-btn rounded-lg bg-[#0f294a] px-3 py-1.5 text-white'
+          : 'scope-mode-btn rounded-lg px-3 py-1.5 text-slate-700 hover:bg-white';
+      });
+      renderRoster();
+    }
+
+    function setViewMode(mode) {
+      viewMode = mode;
+      const isMonthly = mode === 'monthly';
+      document.getElementById('rosterDate').classList.toggle('hidden', isMonthly);
+      document.getElementById('rosterMonth').classList.toggle('hidden', !isMonthly);
+      document.querySelectorAll('.view-mode-btn').forEach((btn) => {
+        const active = btn.dataset.viewMode === mode;
+        btn.className = active
+          ? 'view-mode-btn rounded-lg bg-sky-700 px-3 py-1.5 text-white'
+          : 'view-mode-btn rounded-lg px-3 py-1.5 text-slate-700 hover:bg-white';
+      });
+      renderRoster();
+    }
+
+    // 로그보기 페이지 분할 부분
+    function pruneExpiredLogs(logs) {
+      const cutoffMs = Date.now() - (LOG_RETENTION_DAYS * 86400000);
+      return (logs || []).filter((row) => {
+        const ts = Date.parse(row.changed_at);
+        return Number.isFinite(ts) && ts >= cutoffMs;
+      });
+    }
+
+    async function deleteExpiredRemoteLogs() {
+      if (!sbClient) return;
+      const cutoffIso = new Date(Date.now() - (LOG_RETENTION_DAYS * 86400000)).toISOString();
+      await sbClient.from('atc_change_logs').delete().lt('changed_at', cutoffIso);
+    }
+
+    function renderLogs() {
+      const listEl = document.getElementById('logList');
+      const pageEl = document.getElementById('logPagination');
+      const metaEl = document.getElementById('logMetaLabel');
+
+      appState.logs = pruneExpiredLogs(appState.logs);
+      const total = appState.logs.length;
+      const totalPages = Math.max(1, Math.ceil(total / LOG_PAGE_SIZE));
+      if (logCurrentPage > totalPages) logCurrentPage = totalPages;
+      if (logCurrentPage < 1) logCurrentPage = 1;
+
+      if (metaEl) {
+        metaEl.textContent = `최근 ${LOG_RETENTION_DAYS}일 보관 · 총 ${total}건 (${logCurrentPage} / ${totalPages} 페이지)`;
+      }
+
+      if (!total) {
+        listEl.innerHTML = '<div class="p-4 text-center text-xs text-slate-400">최근 30일 내 기록된 변경 일시가 없습니다.</div>';
+        if (pageEl) pageEl.innerHTML = '';
+        return;
+      }
+
+      const startIdx = (logCurrentPage - 1) * LOG_PAGE_SIZE;
+      const pageRows = appState.logs.slice(startIdx, startIdx + LOG_PAGE_SIZE);
+
+      listEl.innerHTML = pageRows.map((row, idx) => {
+        const seq = total - (startIdx + idx);
+        const text = new Date(row.changed_at).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul' });
+        return `<div class="flex items-center justify-between px-3 py-2 text-xs text-slate-700">
+          <span class="font-medium">${text}</span>
+          <span class="text-[11px] text-slate-400">#${seq}</span>
+        </div>`;
+      }).join('');
+
+      if (!pageEl) return;
+
+      const btnBase = 'rounded-lg border px-2.5 py-1 text-xs font-semibold transition';
+      const prevDisabled = logCurrentPage === 1 ? 'disabled opacity-40 cursor-not-allowed' : 'hover:bg-slate-100';
+      const nextDisabled = logCurrentPage === totalPages ? 'disabled opacity-40 cursor-not-allowed' : 'hover:bg-slate-100';
+
+      let html = `<button type="button" data-log-page="${logCurrentPage - 1}" ${prevDisabled}
+        class="${btnBase} border-slate-300 bg-white text-slate-700">이전</button>`;
+
+      const startPage = Math.max(1, logCurrentPage - 2);
+      const endPage = Math.min(totalPages, startPage + 4);
+      for (let p = startPage; p <= endPage; p += 1) {
+        const active = p === logCurrentPage;
+        html += `<button type="button" data-log-page="${p}"
+          class="${btnBase} ${active ? 'border-[#0f294a] bg-[#0f294a] text-white' : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100'}">${p}</button>`;
+      }
+
+      html += `<button type="button" data-log-page="${logCurrentPage + 1}" ${nextDisabled}
+        class="${btnBase} border-slate-300 bg-white text-slate-700">다음</button>`;
+
+      pageEl.innerHTML = html;
+      pageEl.querySelectorAll('button[data-log-page]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = Number(btn.dataset.logPage);
+          if (!target || target < 1 || target > totalPages || target === logCurrentPage) return;
+          logCurrentPage = target;
+          renderLogs();
+        });
+      });
+    }
+
+    function initSupabaseClient() {
+      const url = DEFAULT_SB_URL.trim().replace(/\/+$/, '').replace(/\/rest\/v1$/i, '');
+      const key = DEFAULT_SB_KEY.trim();
+      if (!url || !key || !window.supabase) {
+        sbClient = null;
+        return false;
+      }
+      sbClient = window.supabase.createClient(url, key);
+      return true;
+    }
+
+    function setAuthUi(session) {
+      const authGate = document.getElementById('authGate');
+      const appShell = document.getElementById('appShell');
+      if (session?.user) {
+        authGate.classList.add('hidden');
+        appShell.classList.remove('hidden');
+        appShell.classList.add('flex');
+        document.getElementById('userEmailBadge').textContent = session.user.email || '인증됨';
+      } else {
+        appShell.classList.add('hidden');
+        appShell.classList.remove('flex');
+        authGate.classList.remove('hidden');
+      }
+    }
+
+    async function loadRemoteData() {
+      if (!sbClient) return;
+      await deleteExpiredRemoteLogs();
+
+      const { data: stateRow, error: stateErr } = await sbClient
+        .from('atc_app_state')
+        .select('data')
+        .eq('id', STATE_ROW_ID)
+        .maybeSingle();
+      if (!stateErr && stateRow?.data) {
+        appState.groups = normalizeGroups(stateRow.data.groups);
+        appState.overrides = stateRow.data.overrides || {};
+        appState.safety = { day: '-', night: '-', auto: true, manualDay: '', manualNight: '', ...(stateRow.data.safety || {}) };
+      }
+
+      const cutoffIso = new Date(Date.now() - (LOG_RETENTION_DAYS * 86400000)).toISOString();
+      const { data: logRows, error: logErr } = await sbClient
+        .from('atc_change_logs')
+        .select('changed_at')
+        .gte('changed_at', cutoffIso)
+        .order('changed_at', { ascending: false })
+        .limit(1000);
+      if (!logErr) appState.logs = logRows || [];
+
+      if (activeTab === 'members') renderMemberManager();
+      else if (activeTab === 'logs') renderLogs();
+      else renderRoster();
+    }
+
+    function subscribeRealtime() {
+      if (!sbClient) return;
+      if (realtimeChannel) sbClient.removeChannel(realtimeChannel);
+      realtimeChannel = sbClient.channel('atc_realtime_sync')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'atc_app_state' }, loadRemoteData)
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'atc_change_logs' }, loadRemoteData)
+        .subscribe();
+    }
+
+    async function recordChangeTimestampOnly() {
+      const nowIso = new Date().toISOString();
+      appState.logs = pruneExpiredLogs([{ changed_at: nowIso }, ...(appState.logs || [])]);
+      logCurrentPage = 1;
+      if (activeTab === 'logs') renderLogs();
+      if (!sbClient) return;
+      await sbClient.from('atc_app_state').upsert({
+        id: STATE_ROW_ID,
+        data: { groups: appState.groups, overrides: appState.overrides, safety: appState.safety },
+        updated_at: nowIso
+      });
+      await sbClient.from('atc_change_logs').insert({ changed_at: nowIso });
+      await deleteExpiredRemoteLogs();
+    }
+
+    const todayIso = getKstTodayIso();
+    document.getElementById('todayLabel').textContent = formatTodayKo();
+    document.getElementById('rosterDate').value = todayIso;
+    document.getElementById('rosterMonth').value = todayIso.slice(0, 7);
+    initSupabaseClient();
+    renderRoster();
+
+    document.querySelectorAll('.nav-tab').forEach((btn) => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+    document.querySelectorAll('.scope-mode-btn').forEach((btn) => btn.addEventListener('click', () => setScopeMode(btn.dataset.scopeMode)));
+    document.querySelectorAll('.view-mode-btn').forEach((btn) => btn.addEventListener('click', () => setViewMode(btn.dataset.viewMode)));
+
+    document.getElementById('addGroupForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const input = document.getElementById('newGroupName');
+      const name = input.value.trim();
+      const preset = PATTERN_PRESETS[document.getElementById('newGroupPatternType').value] || PATTERN_PRESETS.support;
+      if (!name || appState.groups.some((g) => g.name === name)) return;
+      appState.groups.push({ name, pattern: [...preset.pattern], phaseOffset: preset.phaseOffset, type: preset.type, members: [] });
+      input.value = '';
+      document.getElementById('memberActionStatus').textContent = `'${name}' 그룹이 추가되었습니다.`;
+      renderMemberManager();
+      renderRoster();
+      await recordChangeTimestampOnly();
+    });
+
+    document.getElementById('addMemberForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const groupName = document.getElementById('memberGroupSelect').value;
+      const inputEl = document.getElementById('newMemberName');
+      const name = inputEl.value.trim();
+      const group = appState.groups.find((g) => g.name === groupName);
+      if (!name || !group) return;
+      group.members.push(name);
+      inputEl.value = '';
+      document.getElementById('memberActionStatus').textContent = `${groupName}에 '${name}' 인원이 추가되었습니다.`;
+      renderMemberManager();
+      renderRoster();
+      await recordChangeTimestampOnly();
+    });
+
+    document.getElementById('btnResetDefaultMembers').addEventListener('click', async () => {
+      appState.groups = cloneDefaultGroups();
+      appState.overrides = {};
+      document.getElementById('memberActionStatus').textContent = '기본 6개 그룹 편성으로 복원되었습니다.';
+      renderMemberManager();
+      renderRoster();
+      await recordChangeTimestampOnly();
+    });
+
+    document.getElementById('rosterDate').addEventListener('change', renderRoster);
+    document.getElementById('rosterMonth').addEventListener('change', renderRoster);
+    document.getElementById('groupFilter').addEventListener('change', renderRoster);
+    document.getElementById('btnSyncNow').addEventListener('click', loadRemoteData);
+    document.getElementById('btnSaveSnapshot').addEventListener('click', recordChangeTimestampOnly);
+    document.getElementById('btnCloseOverride').addEventListener('click', () => {
+      selectedMember = null;
+      document.getElementById('overridePanel').classList.add('hidden');
+    });
+
+    document.querySelectorAll('.ov-btn').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        if (!selectedMember) return;
+        const type = btn.dataset.override;
+        const key = `${selectedMember.dateStr}:${selectedMember.groupName}:${selectedMember.memberIdx}`;
+        if (type === 'CLEAR') delete appState.overrides[key];
+        else appState.overrides[key] = { type, shift: OVERRIDE_SHIFT_MAP[type] };
+        renderRoster();
+        await recordChangeTimestampOnly();
+      });
+    });
+
+    document.getElementById('autoSafetyToggle').addEventListener('change', async (e) => {
+      appState.safety.auto = e.target.checked;
+      renderRoster();
+      await recordChangeTimestampOnly();
+    });
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const statusEl = document.getElementById('authStatus');
+      statusEl.className = 'mt-3 min-h-[1.25rem] text-center text-xs text-rose-600';
+      statusEl.textContent = '';
+
+      if (!sbClient && !initSupabaseClient()) {
+        statusEl.textContent = 'sb_publishable_K0HDutX641oO7ugyaBtnwQ_i4WJiRwl';
+        return;
+      }
+
+      const email = document.getElementById('loginEmail').value.trim();
+      const password = document.getElementById('loginPassword').value;
+      const { data, error } = await sbClient.auth.signInWithPassword({ email, password });
+      if (error) {
+        statusEl.textContent = `로그인 실패: ${error.message || '계정 정보를 확인하세요.'}`;
+        return;
+      }
+      setAuthUi(data.session);
+      await loadRemoteData();
+      subscribeRealtime();
+    });
+
+    document.getElementById('btnLogout').addEventListener('click', async () => {
+      if (sbClient) await sbClient.auth.signOut();
+      if (realtimeChannel && sbClient) sbClient.removeChannel(realtimeChannel);
+      setAuthUi(null);
+    });
+
+    (async () => {
+      if (!sbClient) { setAuthUi(null); return; }
+      const { data } = await sbClient.auth.getSession();
+      setAuthUi(data.session);
+      if (data.session) { await loadRemoteData(); subscribeRealtime(); }
+    })();
+  </script>
+</body>
+</html>
