@@ -25,6 +25,37 @@
     .badge-day { background-color: #0284c7; color: #ffffff; }
     .badge-night { background-color: #3730a3; color: #ffffff; }
     .badge-off { background-color: #e2e8f0; color: #334155; }
+
+    /* 인원관리 영역 가로 스크롤 허용 */
+    .roster-scroll-wrap {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-x: contain;
+    }
+
+/* 테이블이 화면 폭에 눌려 이름이 찌그러지지 않도록 최소 폭 지정 */
+    .roster-scroll-wrap table {
+      width: max-content;
+      min-width: 100%;
+      border-collapse: collapse;
+    }
+
+/* 첫 번째 열(이름)을 모바일에서도 보이게 고정 */
+    .roster-scroll-wrap th:first-child,
+    .roster-scroll-wrap td:first-child {
+      position: sticky;
+      left: 0;
+      z-index: 2;
+      min-width: 96px;
+      white-space: nowrap;
+      background: var(--card-bg, #ffffff);
+    }
+
+    .roster-scroll-wrap th:first-child {
+      z-index: 3;
+    }
   </style>
 </head>
 <body class="min-h-screen bg-slate-100 text-slate-900 antialiased">
