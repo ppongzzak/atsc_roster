@@ -26,52 +26,68 @@
     .badge-night { background-color: #3730a3; color: #ffffff; }
     .badge-off { background-color: #e2e8f0; color: #334155; }
 
-    /* 그룹별 인원현황 가로 스크롤 래퍼 */
 .roster-scroll-wrap {
-  display: block;
-  width: 100%;
-  max-width: 100%;
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
+  display: block !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  overflow-x: auto !important;
+  -webkit-overflow-scrolling: touch !important;
   overscroll-behavior-x: contain;
 }
 
-/* 상위 컨테이너가 가로 스크롤을 자르지 않도록 보호 */
-#appShell,
-#appShell main,
-.roster-scroll-wrap,
-.roster-scroll-wrap * {
-  min-width: 0;
-}
-
-/* 테이블 크기를 키워 화면을 넘어가면 스크롤로 확인 */
-.roster-scroll-wrap table {
-  width: max-content;
-  min-width: 560px;
+.roster-scroll-wrap > table {
+  width: max-content !important;
+  min-width: 100% !important;
+  max-width: none !important;
+  table-layout: auto !important;
   border-collapse: collapse;
-  table-layout: auto;
 }
 
-/* 1열(순번), 2열(성명/구분), 3열(소속그룹), 4열(관리) 폭 확보 */
-.roster-scroll-wrap th,
-.roster-scroll-wrap td {
-  white-space: nowrap;
-  padding: 8px 10px;
+.roster-scroll-wrap > table th,
+.roster-scroll-wrap > table td {
+  white-space: nowrap !important;
+  padding: 6px 8px !important;
+  font-size: 13px;
 }
 
-.roster-scroll-wrap th:nth-child(2),
-.roster-scroll-wrap td:nth-child(2) {
-  min-width: 160px;
-  position: sticky;
-  left: 0;
-  z-index: 2;
-  background: var(--card-bg, #111827);
+/* 1열: 순번 */
+.roster-scroll-wrap > table th:nth-child(1),
+.roster-scroll-wrap > table td:nth-child(1) {
+  width: 48px;
+  text-align: center;
 }
 
-.roster-scroll-wrap th:nth-child(2) {
-  z-index: 3;
+/* 2열: 성명/구분 (이름이 잘리지 않을 최소 폭만 확보) */
+.roster-scroll-wrap > table th:nth-child(2),
+.roster-scroll-wrap > table td:nth-child(2) {
+  min-width: 128px !important;
 }
-    }
+
+/* 3열: 소속그룹 */
+.roster-scroll-wrap > table th:nth-child(3),
+.roster-scroll-wrap > table td:nth-child(3) {
+  min-width: 96px;
+}
+
+/* 4열: 관리(버튼 줄바꿈 방지) */
+.roster-scroll-wrap > table th:nth-child(4),
+.roster-scroll-wrap > table td:nth-child(4) {
+  min-width: 84px;
+}
+
+@media (max-width: 768px) {
+  .roster-scroll-wrap > table th,
+  .roster-scroll-wrap > table td {
+    padding: 6px 7px !important;
+    font-size: 12px;
+  }
+
+  .roster-scroll-wrap > table th:nth-child(2),
+  .roster-scroll-wrap > table td:nth-child(2) {
+    min-width: 118px !important;
+    position: static !important;
+  }
+}
   </style>
 </head>
 <body class="min-h-screen bg-slate-100 text-slate-900 antialiased">
