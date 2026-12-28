@@ -1170,46 +1170,46 @@ function renderGroupChips() {
         const safeName = escapeHtml(name);
         return `
           <tr data-group="${safeGroupName}" data-idx="${idx}">
-            <td class="w-12 border border-slate-200 px-2 py-2 text-center text-xs text-slate-500">${idx + 1}</td>
-            <td class="border border-slate-200 px-2 py-1.5">
-              <input type="text" value="${safeName}" data-role="name-input" title="${safeName}"
-                class="w-full min-w-[82px] rounded-lg border border-slate-300 px-2.5 py-1 text-sm focus:border-sky-600 focus:outline-none" />
-            </td>
-            <td class="w-36 border border-slate-200 px-2 py-1.5">
-              <select data-role="group-select" class="w-full rounded-lg border border-slate-300 px-2 py-1 text-xs">${groupOptions}</select>
-            </td>
-            <td class="w-44 border border-slate-200 px-2 py-1.5 text-center">
-              <div class="inline-flex items-center gap-1">
-                <button type="button" data-action="up" ${idx === 0 ? 'disabled' : ''} class="rounded border border-slate-300 px-2 py-1 text-xs hover:bg-slate-100 disabled:opacity-40">↑</button>
-                <button type="button" data-action="down" ${idx === group.members.length - 1 ? 'disabled' : ''} class="rounded border border-slate-300 px-2 py-1 text-xs hover:bg-slate-100 disabled:opacity-40">↓</button>
-                <button type="button" data-action="save" class="rounded bg-sky-700 px-2 py-1 text-xs font-semibold text-white hover:bg-sky-800">저장</button>
-                <button type="button" data-action="delete" class="rounded bg-rose-600 px-2 py-1 text-xs font-semibold text-white hover:bg-rose-700">삭제</button>
-              </div>
-            </td>
-          </tr>
+  <td class="w-12 border border-slate-200 px-2 py-2 text-center text-xs text-slate-500 whitespace-nowrap">${idx + 1}</td>
+  <td class="min-w-[120px] border border-slate-200 px-2 py-1.5">
+    <input type="text" value="${safeName}" data-role="name-input" title="${safeName}"
+      class="w-full min-w-[96px] rounded-lg border border-slate-300 px-2.5 py-1 text-sm focus:border-sky-600 focus:outline-none" />
+  </td>
+  <td class="w-32 border border-slate-200 px-2 py-1.5 whitespace-nowrap">
+    <select data-role="group-select" class="w-full rounded-lg border border-slate-300 px-2 py-1 text-xs">${groupOptions}</select>
+  </td>
+  <td class="w-44 border border-slate-200 px-2 py-1.5 text-center whitespace-nowrap">
+    <div class="inline-flex items-center gap-1">
+      <button type="button" data-action="up" ${idx === 0 ? 'disabled' : ''} class="rounded border border-slate-300 px-2 py-1 text-xs hover:bg-slate-100 disabled:opacity-40">↑</button>
+      <button type="button" data-action="down" ${idx === group.members.length - 1 ? 'disabled' : ''} class="rounded border border-slate-300 px-2 py-1 text-xs hover:bg-slate-100 disabled:opacity-40">↓</button>
+      <button type="button" data-action="save" class="rounded bg-sky-700 px-2 py-1 text-xs font-semibold text-white hover:bg-sky-800">저장</button>
+      <button type="button" data-action="delete" class="rounded bg-rose-600 px-2 py-1 text-xs font-semibold text-white hover:bg-rose-700">삭제</button>
+    </div>
+  </td>
+</tr>
         `;
       }).join('')
     : `<tr><td colspan="4" class="border border-slate-200 px-3 py-4 text-center text-xs text-slate-400">등록된 인원이 없습니다.</td></tr>`;
 
   return `<div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-    <div class="mb-2 flex items-center justify-between">
-      <h3 class="text-sm font-bold text-slate-900">${safeGroupName}</h3>
-      <span class="text-xs text-slate-500">${group.members.length}명</span>
-    </div>
-    <div class="overflow-x-auto">
-    <table class="w-full border-collapse text-sm">
-    <thead>
-      <tr class="bg-slate-100 text-xs text-slate-700">
-        <th class="border-slate-200 px-2 py-2 text-center">순번</th>
-        <th class="border border-slate-200 px-3 py-2 text-left">성명</th>
-        <th class="border border-slate-200 px-2 py-2 text-center">소속 그룹</th>
-        <th class="border border-slate-200 px-2 py-2 text-center">관리</th>
-      </tr>
-    </thead>
-    <tbody>${rows}</tbody>
-  </table>
-</div>
-  </div>`;
+  <div class="mb-2 flex items-center justify-between">
+    <h3 class="text-sm font-bold text-slate-900">${safeGroupName}</h3>
+    <span class="text-xs text-slate-500">${group.members.length}명</span>
+  </div>
+  <div class="roster-scroll-wrap overflow-x-auto">
+    <table class="w-full min-w-[540px] border-collapse text-sm">
+      <thead>
+        <tr class="bg-slate-100 text-xs text-slate-700">
+          <th class="w-12 border border-slate-200 px-2 py-2 text-center whitespace-nowrap">순번</th>
+          <th class="min-w-[120px] border border-slate-200 px-3 py-2 text-left whitespace-nowrap">성명</th>
+          <th class="w-32 border border-slate-200 px-2 py-2 text-center whitespace-nowrap">소속 그룹</th>
+          <th class="w-44 border border-slate-200 px-2 py-2 text-center whitespace-nowrap">관리</th>
+        </tr>
+      </thead>
+      <tbody>${rows}</tbody>
+    </table>
+  </div>
+</div>`;
 }).join('');
 
       container.querySelectorAll('button[data-action]').forEach((btn) => {
