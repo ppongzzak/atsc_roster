@@ -75,14 +75,14 @@
 <body class="min-h-screen bg-slate-100 text-slate-900 antialiased">
   <!-- 인증 화면 (ROKAF 카드 디자인 + Supabase Email Auth) -->
   <section id="authGate" class="safe-top safe-bottom mx-auto flex min-h-screen max-w-md flex-col justify-center px-5 py-8">
-    <div class="      -hidden rounded-2xl border border-slate-200 bg-white shadow-md">
+    <div class="rounded-2xl border border-slate-200 bg-white shadow-md">
       <div class="h-1.5 w-full bg-gradient-to-r from-[#0f294a] via-sky-600 to-sky-400"></div>
 
       <div class="p-6">
         <div class="mb-5 flex items-center justify-center rounded-xl bg-[#1f2937] p-4 shadow-inner">
           <img
             src="./logo.png"
-            alt="AIR TRAFFIC SUPPORT CENTER"
+            alt="AIR SUPPORT CENTER"
             onerror="handleLogoError(this)"
             class="max-h-34 w-auto object-contain"
           />
@@ -151,7 +151,7 @@
 
     <main class="safe-bottom mx-auto w-full max-w-6xl flex-1 space-y-4 p-4">
       <!-- 메뉴 탭 -->
-      <nav class="flex gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-sm">
+      <nav id="mainTabNav" class="flex gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-sm">
         <button id="tabRoster" type="button" data-tab="roster"
           class="nav-tab flex-1 rounded-xl bg-[#0f294a] px-3 py-2 text-xs font-bold text-white">
           근무현황
@@ -168,7 +168,7 @@
 
       <!-- 근무현황 뷰 -->
       <div id="viewRoster" class="space-y-4">
-        <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <section id="rosterFilterSection" class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
           <div class="flex flex-col gap-3">
             <div class="flex flex-wrap items-center gap-2">
               <div class="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-0.5 text-xs font-semibold">
@@ -178,11 +178,13 @@
                   class="scope-mode-btn rounded-lg px-3 py-1.5 text-slate-700 hover:bg-white">그룹별</button>
               </div>
 
-              <div class="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-0.5 text-xs font-semibold">
+              <div id="viewModeBar" class="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-0.5 text-xs font-semibold">
                 <button type="button" data-view-mode="daily"
                   class="view-mode-btn rounded-lg bg-sky-700 px-3 py-1.5 text-white">일자별</button>
                 <button type="button" data-view-mode="monthly"
                   class="view-mode-btn rounded-lg px-3 py-1.5 text-slate-700 hover:bg-white">월별</button>
+                <button type="button" data-view-mode="calendar"
+                  class="view-mode-btn rounded-lg px-3 py-1.5 text-slate-700 hover:bg-white">달력보기</button>
               </div>
 
               <input id="rosterDate" type="date" class="rounded-xl border border-slate-300 px-3 py-1.5 text-sm" />
@@ -192,8 +194,8 @@
           </div>
         </section>
 
-        <!-- 1. 안전감독관 전용 테이블 (지원대장 기준 + 통신반 주/야) -->
-        <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <!-- 1. 안전감독관 전용 테이블 -->
+        <section id="safetySection" class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
           <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 class="text-sm font-bold text-slate-900">안전감독관 현황</h2>
@@ -217,10 +219,10 @@
               </thead>
               <tbody id="safetyTableBody"></tbody>
             </table>
-          </div> 
+          </div>
         </section>
 
-        <!-- 근무 오버라이드 패널 (일자별 전용) -->
+        <!-- 근무 오버라이드 패널 -->
         <section id="overridePanel" class="hidden rounded-2xl border border-sky-200 bg-sky-50/70 p-4 shadow-sm">
           <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -244,13 +246,15 @@
         </section>
 
         <!-- 2. 근무현황 전용 테이블 -->
-        <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <section id="rosterTablesSection" class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
           <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
             <h2 class="text-sm font-bold text-slate-900">근무현황</h2>
             <span id="rosterScopeLabel" class="text-[11px] text-slate-500">전체보기 · 일자별</span>
           </div>
           <div id="rosterTables" class="space-y-4"></div>
         </section>
+
+        <!-- 3. 내 근무 달력 -->
         <section id="myCalendarContainer" class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"></section>
       </div>
 
@@ -274,7 +278,7 @@
             <select id="newGroupPatternType" class="rounded-xl border border-slate-300 px-3 py-2 text-sm">
               <option value="support">지원대 패턴 (주간1·주간2·야간1·야간2·비번1·비번2)</option>
               <option value="comm">4교대 패턴 (주간·야간·비번1·비번2)</option>
-              <option value="day">주간조 패턴 (평일 주간 / 주말·공휴일 비번)</option>
+              <option value="day">주간조 패턴 (평일 주간 / 주말·공휴일 비번1)</option>
             </select>
             <button type="submit" class="rounded-xl bg-sky-700 px-4 py-2 text-sm font-bold text-white hover:bg-sky-800">
               그룹 추가
@@ -480,19 +484,15 @@ let MY_CAL_CURSOR = (() => {
       return null;
     }
 
-function resolveMyShiftForDate(target, dateStr) {
-  if (!target) return '';
-  const override = getOverrideEntry(target.groupName, target.memberIdx, dateStr);
-  if (override) {
+// 2) resolveMyShiftForDate() 정규화 예시
+  function resolveMyShiftForDate(target, dateStr) {
+    if (!target) return '';
+    const override = getOverrideEntry(target.groupName, target.memberIdx, dateStr);
+    if (override) {
     const raw = override.shift || override.type || '';
-    return String(OVERRIDE_SHIFT_MAP?.[raw] ?? raw);
+    return normalizeShiftLabel(OVERRIDE_SHIFT_MAP?.[raw] ?? raw);
   }
-  if (typeof computeGroupDutyForDate === 'function') {
-    const duty = computeGroupDutyForDate(target.group, dateStr);
-    if (duty?.day && duty.day !== '-' && duty.day.includes(target.memberName)) return '주간';
-    if (duty?.night && duty.night !== '-' && duty.night.includes(target.memberName)) return '야간';
-  }
-  return computeShift(target.group, target.memberIdx, dateStr).shift;
+  return normalizeShiftLabel(computeShift(target.group, target.memberIdx, dateStr).shift);
 }
 
     function shiftMyCalendarMonth(deltaMonths) {
@@ -505,82 +505,103 @@ function resolveMyShiftForDate(target, dateStr) {
     }
 
     function renderMyCalendar(containerId = 'myCalendarContainer') {
-      const container = document.getElementById(containerId);
-      if (!container) return;
+  const container = document.getElementById(containerId);
+  if (!container) return;
 
-      if (!CURRENT_USER?.email) {
-        container.innerHTML = `
-          <div class="p-4 text-sm text-slate-500">
-            로그인 후 내 근무 달력을 확인할 수 있습니다.
-          </div>
-        `;
-        return;
-      }
+  if (!CURRENT_USER?.email) {
+    container.innerHTML = `<div class="p-4 text-sm text-slate-500">로그인 후 내 근무 달력을 확인할 수 있습니다.</div>`;
+    return;
+  }
 
-      const target = findCurrentUserRosterTarget();
-      const year = MY_CAL_CURSOR.getFullYear();
-      const month = MY_CAL_CURSOR.getMonth();
-      const firstDow = new Date(year, month, 1).getDay();
-      const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const target = findCurrentUserRosterTarget();
+  const year = MY_CAL_CURSOR.getFullYear();
+  const month = MY_CAL_CURSOR.getMonth();
+  const firstDow = new Date(year, month, 1).getDay();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
 
-      const headerLabel = `${year}년 ${month + 1}월 · ${CURRENT_USER.name || CURRENT_USER.email}`;
-      const subLabel = target
-        ? `소속: ${target.groupName} (${target.memberName}) — 본인 근무만 표시`
-        : '명단에서 계정 이름과 일치하는 인원을 찾지 못했습니다. (display_name 확인 필요)';
+  const headerLabel = `${year}년 ${month + 1}월 · ${CURRENT_USER.name || CURRENT_USER.email}`;
+  const subLabel = target
+    ? `소속: ${target.groupName} (${target.memberName}) — 날짜를 눌러 근무 변경 시 전체 근무표에 반영`
+    : '명단에서 계정 이름과 일치하는 인원을 찾지 못했습니다. (display_name 확인 필요)';
 
-      const weekdayHeaders = ['일', '월', '화', '수', '목', '금', '토']
-        .map((d) => `<div class="py-2 text-center text-xs font-semibold text-slate-500">${d}</div>`)
-        .join('');
+  const weekdayHeaders = ['일', '월', '화', '수', '목', '금', '토']
+    .map((d, idx) => `<div class="py-2 text-center text-xs font-semibold ${idx === 0 ? 'text-rose-600' : idx === 6 ? 'text-blue-600' : 'text-slate-500'}">${d}</div>`)
+    .join('');
 
-      const cells = [];
-      for (let i = 0; i < firstDow; i++) {
-        cells.push(`<div class="min-h-[76px] rounded-lg bg-slate-50/60 border border-slate-100"></div>`);
-      }
+  const cells = [];
+  for (let i = 0; i < firstDow; i++) {
+    cells.push(`<div class="min-h-[76px] rounded-lg border border-slate-100 bg-slate-50/60"></div>`);
+  }
 
-      for (let day = 1; day <= daysInMonth; day++) {
-        const ymd = formatYmdLocal(year, month, day);
-        const shift = target ? resolveMyShiftForDate(target, ymd) : '';
-        const isNight = shift.includes('야간');
-        const isDay = shift.includes('주간');
-        const isLeave = shift.includes('휴가') || shift.includes('비번');
+  for (let day = 1; day <= daysInMonth; day++) {
+    const ymd = formatYmdLocal(year, month, day);
+    const dow = parseLocalDate(ymd).getDay();
+    const isHoliday = KOREAN_HOLIDAYS.has(ymd);
+    const dayTextClass = (isHoliday || dow === 0)
+      ? 'text-rose-600 font-bold'
+      : (dow === 6 ? 'text-blue-600 font-bold' : 'text-slate-700 font-medium');
+    const cellBgClass = (isHoliday || dow === 0)
+      ? 'bg-rose-100/80'
+      : (dow === 6 ? 'bg-sky-100/80' : 'bg-white');
+    
 
-        const badgeClass = isNight
-          ? 'bg-indigo-100 text-indigo-800'
-          : isDay
-            ? 'bg-amber-100 text-amber-800'
-            : isLeave
-              ? 'bg-emerald-100 text-emerald-800'
-              : 'bg-slate-100 text-slate-600';
+    const override = target ? getOverrideEntry(target.groupName, target.memberIdx, ymd) : null;
+    const shift = target ? resolveMyShiftForDate(target, ymd) : '';
+    const badgeCls = shift ? badgeClass(shift) : 'bg-slate-100 text-slate-400';
+    const clickableClass = target ? 'cursor-pointer hover:ring-2 hover:ring-sky-400' : '';
+    const ovTag = override?.type
+      ? `<span class="rounded bg-slate-800 px-1 py-0.5 text-[9px] font-semibold text-white">${escapeHtml(override.type)}</span>`
+      : '';
 
-        cells.push(`
-          <div class="min-h-[76px] rounded-lg border border-slate-200 bg-white p-1.5 flex flex-col justify-between">
-            <div class="text-xs font-medium text-slate-700">${day}</div>
-            ${
-              shift
-                ? `<span class="inline-block rounded px-1.5 py-0.5 text-[11px] font-semibold ${badgeClass}">${shift}</span>`
-                : `<span class="text-[11px] text-slate-300">-</span>`
-            }
-          </div>
-        `);
-      }
-
-      container.innerHTML = `
-        <div class="space-y-3">
-          <div class="flex items-center justify-between gap-2">
-            <div>
-              <h3 class="text-base font-bold text-slate-800">${headerLabel}</h3>
-              <p class="text-xs text-slate-500">${subLabel}</p>
-            </div>
-            <div class="flex items-center gap-1.5">
-              <button type="button" onclick="shiftMyCalendarMonth(-1)" class="rounded border px-2.5 py-1 text-xs">이전 달</button>
-              <button type="button" onclick="shiftMyCalendarMonth(1)" class="rounded border px-2.5 py-1 text-xs">다음 달</button>
-            </div>
-          </div>
-          <div class="grid grid-cols-7 gap-1">${weekdayHeaders}</div>
-          <div class="grid grid-cols-7 gap-1">${cells.join('')}</div>
+    cells.push(`
+      <button type="button" data-cal-date="${ymd}" ${target ? '' : 'disabled'}
+        class="cal-day-btn min-h-[76px] w-full rounded-lg border border-slate-200 ${cellBgClass} ${clickableClass} p-1.5 text-left flex flex-col justify-between transition">
+        <div class="flex items-center justify-between gap-1">
+          <span class="text-xs ${dayTextClass}">${day}</span>
+          ${ovTag}
         </div>
-      `;
-    }
+        ${
+          shift
+            ? `<span class="inline-block w-fit rounded px-1.5 py-0.5 text-[11px] font-bold ${badgeCls}">${escapeHtml(shift)}</span>`
+            : `<span class="text-[11px] text-slate-300">-</span>`
+        }
+      </button>
+    `);
+  }
+
+  container.innerHTML = `
+    <div class="space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 class="text-base font-bold text-slate-800">${escapeHtml(headerLabel)}</h3>
+          <p class="text-xs text-slate-500">${escapeHtml(subLabel)}</p>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button type="button" onclick="shiftMyCalendarMonth(-1)" class="rounded border px-2.5 py-1 text-xs hover:bg-slate-50">이전 달</button>
+          <button type="button" onclick="shiftMyCalendarMonth(1)" class="rounded border px-2.5 py-1 text-xs hover:bg-slate-50">다음 달</button>
+        </div>
+      </div>
+      <div class="grid grid-cols-7 gap-1">${weekdayHeaders}</div>
+      <div class="grid grid-cols-7 gap-1">${cells.join('')}</div>
+    </div>
+  `;
+
+  if (!target) return;
+  container.querySelectorAll('.cal-day-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const dateStr = btn.dataset.calDate;
+      selectedMember = {
+        dateStr,
+        groupName: target.groupName,
+        memberIdx: target.memberIdx,
+        name: target.memberName
+      };
+      document.getElementById('overrideTargetLabel').textContent =
+        `${formatDateWithWeekday(dateStr, 'full')} · ${target.groupName} · ${target.memberName}`;
+      document.getElementById('overridePanel').classList.remove('hidden');
+    });
+  });
+}
 
     const OVERRIDE_SHIFT_MAP = {
       주간: '주간',
@@ -593,7 +614,7 @@ function resolveMyShiftForDate(target, dateStr) {
     };
 
     const PATTERN_PRESETS = {
-      support: { pattern: ['주간1', '주간2', '야간1', '야간2', '비번1', '비번2'], phaseOffset: 0, type: 'support' },
+      support: { pattern: ['주간', '주간', '야간', '야간', '비번1', '비번2'], phaseOffset: 0, type: 'support' },
       comm: { pattern: ['주간', '야간', '비번1', '비번2'], phaseOffset: 0, type: 'comm' },
       day: { pattern: ['주간'], phaseOffset: 0, type: 'day' }
     };
@@ -720,8 +741,9 @@ function resolveMyShiftForDate(target, dateStr) {
     function computeShift(group, memberIdx, dateStr) {
       const override = getOverrideEntry(group.name, memberIdx, dateStr);
       if (override) {
+        const rawShift = override.shift || OVERRIDE_SHIFT_MAP[override.type] || '비번1';
         return {
-          shift: override.shift || OVERRIDE_SHIFT_MAP[override.type] || '비번1',
+          shift: normalizeShiftLabel(rawShift),
           tag: override.type || null
         };
       }
@@ -734,7 +756,38 @@ function resolveMyShiftForDate(target, dateStr) {
       const isSupportGroup = group.type === 'support' || /지원대$/.test(group.name);
       const step = isSupportGroup ? (diff + offset) : (diff + offset + memberIdx);
       const idx = ((step % group.pattern.length) + group.pattern.length) % group.pattern.length;
-      return { shift: group.pattern[idx], tag: null };
+      return { shift: normalizeShiftLabel(group.pattern[idx]), tag: null };
+    }
+
+    const SHIFT_DISPLAY_MAP = {
+      주간1: '주간',
+      주간2: '주간',
+      야간1: '야간',
+      야간2: '야간',
+      비번1: '비번',
+      비번2: '휴무'
+    };
+
+    function normalizeShiftLabel(shift) {
+      const key = String(shift || '').trim();
+      return SHIFT_DISPLAY_MAP[key] || key;
+    }
+
+    const SHIFT_BADGE_CLASS_MAP = {
+      주간: 'bg-rose-600 text-white',
+      야간: 'bg-stone-600 text-white',
+      비번: 'badge-off',
+      휴무: 'bg-slate-300 text-slate-800',
+      휴가: 'bg-amber-600 text-white',
+      반가: 'bg-teal-700 text-white',
+      교육: 'bg-cyan-700 text-white',
+      출장: 'bg-slate-700 text-white',
+      기타: 'bg-indigo-700 text-white'
+    };
+
+    function badgeClass(shift) {
+      const key = normalizeShiftLabel(shift);
+      return SHIFT_BADGE_CLASS_MAP[key] || 'badge-off';
     }
 
     function computeGroupDutyForDate(group, dateStr) {
@@ -749,7 +802,6 @@ function resolveMyShiftForDate(target, dateStr) {
         const override = getOverrideEntry(group.name, idx, dateStr);
         const overrideType = override ? String(override.type || '').trim() : '';
 
-        // 비근무·예외 오버라이드는 당직 집계에서 제외 ('반가' 제외 여부는 운영 기준에 맞게 조정)
         if (['휴가', '반가', '교육', '출장', '기타'].includes(overrideType)) return;
 
         const mappedOverride = Object.prototype.hasOwnProperty.call(OVERRIDE_SHIFT_MAP, overrideType)
@@ -758,7 +810,7 @@ function resolveMyShiftForDate(target, dateStr) {
         const rawShift = (mappedOverride === '주간' || mappedOverride === '야간')
           ? mappedOverride
           : computeShift(group, idx, dateStr).shift;
-        const shift = String(rawShift || '');
+        const shift = normalizeShiftLabel(rawShift);
 
         if (shift.startsWith('주간')) dayList.push(name);
         if (shift.startsWith('야간')) nightList.push(name);
@@ -786,25 +838,6 @@ function resolveMyShiftForDate(target, dateStr) {
       const leaderGroup = appState.groups.find((g) => SAFETY_ELIGIBLE_GROUPS.includes(g.name));
       return computeGroupDutyForDate(leaderGroup, dateStr);
     }
-
-    const SHIFT_BADGE_CLASS_MAP = {
-      주간: 'bg-rose-600 text-white',
-      주간1: 'badge-day',
-      주간2: 'badge-day',
-      야간: 'bg-stone-600 text-white',
-      야간1: 'badge-night',
-      야간2: 'badge-night',
-      휴가: 'bg-amber-600 text-white',
-      반가: 'bg-teal-700 text-white',
-      교육: 'bg-cyan-700 text-white',
-      출장: 'bg-slate-700 text-white',
-      기타: 'bg-indigo-700 text-white'
-};
-
-function badgeClass(shift) {
-  const key = String(shift || '').trim();
-  return SHIFT_BADGE_CLASS_MAP[key] || 'badge-off';
-}
 
     function getMonthDates(monthStr) {
       const [y, m] = monthStr.split('-').map(Number);
@@ -974,9 +1007,35 @@ function badgeClass(shift) {
   }).join('');
 }
 
+    function syncRosterSectionVisibility() {
+      const isCalendar = viewMode === 'calendar';
+      const isGroupMonthly = scopeMode === 'group' && viewMode === 'monthly';
+      const hideSafety = isCalendar || isGroupMonthly;
+
+      document.getElementById('rosterFilterSection')?.classList.remove('hidden');
+      document.getElementById('viewModeBar')?.classList.remove('hidden');
+      document.getElementById('safetySection')?.classList.toggle('hidden', hideSafety);
+      document.getElementById('rosterTablesSection')?.classList.toggle('hidden', isCalendar);
+      document.getElementById('myCalendarContainer')?.classList.toggle('hidden', !isCalendar);
+    }
+
     function renderRoster() {
+      syncRosterSectionVisibility();
+      //document.getElementById('rosterFilterSection')?.classList.remove('hidden');
+      //document.getElementById('viewModeBar')?.classList.remove('hidden');
+
+      if (viewMode === 'calendar') {
+        renderMyCalendar();
+        return;
+      }
+
+      //document.getElementById('safetySection')?.classList.remove('hidden');
+      //document.getElementById('rosterTablesSection')?.classList.remove('hidden');
+      
       syncGroupSelects();
-      renderSafetyTable();
+      if (!(scopeMode === 'group' && viewMode === 'monthly')) {
+        renderSafetyTable();
+      }
 
       const filter = document.getElementById('groupFilter').value;
       const container = document.getElementById('rosterTables');
@@ -1242,6 +1301,7 @@ function renderGroupChips() {
               await writeAuditLog('member_update', nextName, { from_group: groupName, to_group: targetGroupName, index: idx });
             }
           } else if (action === 'delete') {
+            const removedName = group.members[idx];
             group.members.splice(idx, 1);
             const map = new Map();
             group.members.forEach((_, i) => map.set(i < idx ? i : i + 1, i));
@@ -1261,7 +1321,7 @@ function renderGroupChips() {
             map.set(idx + 1, idx); map.set(idx, idx + 1);
             remapOverridesAfterReorder(groupName, map);
             statusEl.textContent = `${groupName} 인원 순서가 변경되었습니다.`;
-            
+            await writeAuditLog('member_reorder', groupName, { action, index: idx });
           }
 
           renderMemberManager();
@@ -1296,21 +1356,46 @@ function renderGroupChips() {
           ? 'scope-mode-btn rounded-lg bg-[#0f294a] px-3 py-1.5 text-white'
           : 'scope-mode-btn rounded-lg px-3 py-1.5 text-slate-700 hover:bg-white';
       });
+      syncRosterSectionVisibility();
       renderRoster();
     }
 
-    function setViewMode(mode) {
+  function setViewMode(mode) {
       viewMode = mode;
       const isMonthly = mode === 'monthly';
-      document.getElementById('rosterDate').classList.toggle('hidden', isMonthly);
+      const isCalendar = mode === 'calendar';
+
+      document.getElementById('rosterFilterSection')?.classList.remove('hidden');
+      document.getElementById('viewModeBar')?.classList.remove('hidden');
+      document.getElementById('rosterDate').classList.toggle('hidden', isMonthly || isCalendar);
       document.getElementById('rosterMonth').classList.toggle('hidden', !isMonthly);
+
+      syncRosterSectionVisibility();
+
+      if (!isCalendar) {
+        document.getElementById('overridePanel').classList.add('hidden');
+        selectedMember = null;
+      } 
+
       document.querySelectorAll('.view-mode-btn').forEach((btn) => {
+        btn.classList.remove('hidden');
+        btn.style.display = '';
         const active = btn.dataset.viewMode === mode;
         btn.className = active
           ? 'view-mode-btn rounded-lg bg-sky-700 px-3 py-1.5 text-white'
           : 'view-mode-btn rounded-lg px-3 py-1.5 text-slate-700 hover:bg-white';
       });
-      renderRoster();
+
+      if (isCalendar) {
+        const monthVal = document.getElementById('rosterMonth').value;
+        if (monthVal) {
+          const [y, m] = monthVal.split('-').map(Number);
+          if (y && m) MY_CAL_CURSOR = new Date(y, m - 1, 1);
+        }
+        renderMyCalendar();
+      } else {
+        renderRoster();
+      }
     }
 
     // 로그보기 페이지 분할 부분
@@ -1323,7 +1408,7 @@ function renderGroupChips() {
     }
 
     async function deleteExpiredRemoteLogs() {
-      if (!sbClient) return;
+      if (!sbClient || !isAdminUser()) return;
       const cutoffIso = new Date(Date.now() - (LOG_RETENTION_DAYS * 86400000)).toISOString();
       await sbClient.from('atc_change_logs').delete().lt('changed_at', cutoffIso);
     }
@@ -1465,15 +1550,6 @@ function scheduleRemoteReload() {
   }, 250);
 }
 
-function subscribeRealtime() {
-  if (!sbClient) return;
-  if (realtimeChannel) sbClient.removeChannel(realtimeChannel);
-  realtimeChannel = sbClient.channel('atc_realtime_sync')
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'atc_app_state' }, scheduleRemoteReload)
-    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'atc_change_logs' }, scheduleRemoteReload)
-    .subscribe();
-}
-
 async function loadRemoteData() {
   if (!sbClient || isLoadingRemote) return;
   isLoadingRemote = true;
@@ -1506,10 +1582,8 @@ async function loadRemoteData() {
 
     if (activeTab === 'members') renderMemberManager();
     else if (activeTab === 'logs') renderLogs();
-    else {
-      renderRoster();
-      renderMyCalendar();
-    }
+    else if (viewMode === 'calendar') renderMyCalendar();
+    else renderRoster();
   } finally {
     isLoadingRemote = false;
   }
@@ -1643,7 +1717,7 @@ async function loadRemoteData() {
       appState.overrides = prevOverrides;
       renderRoster();
       renderMyCalendar();
-      console.error('오버라이드 저장 실패:', err);
+      console.error('변경 저장 실패:', err);
     } finally {
       isSavingState = false;
     }
@@ -1682,7 +1756,7 @@ async function loadCurrentUserContext(sessionUser) {
     .limit(1);
 
     if (error) {
-      console.warn('atc_allowed_users 조회 실패(RLS 확인 필요):', error.status || error.code, error.message);
+      console.warn('사용자 조회 실패:', error.status || error.code, error.message);
       CURRENT_USER.isAdmin = isAdminUser();
       return CURRENT_USER;
    }
@@ -1720,7 +1794,7 @@ async function loadCurrentUserContext(sessionUser) {
         delete el.dataset.prevTitle;
       }
     }
-
+    
     function applyRoleUiPermissions() {
       const isLoggedIn = Boolean(CURRENT_USER?.email);
       const isAdmin = isLoggedIn && isAdminUser();
@@ -1814,7 +1888,7 @@ function formatKstLabel(date = new Date()) {
     .select();
 
   if (error) {
-    console.error('atc_logs INSERT 실패:', {
+    console.error('로그 저장 실패:', {
       code: error.code,
       message: error.message,
       details: error.details,
@@ -1822,7 +1896,7 @@ function formatKstLabel(date = new Date()) {
       payload
     });
   } else {
-    console.debug('atc_logs INSERT 성공:', data);
+    console.debug('로그 저장 성공:', data);
   }
 }
 
